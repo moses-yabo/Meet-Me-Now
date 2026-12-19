@@ -1,0 +1,27 @@
+.welcome {
+  display: grid;
+  place-items: center;
+  header {
+    background: transparent;
+    max-width: 31rem;
+    img:first-child {
+      display: none;
+    }
+  }
+  nav {
+    position: static;
+    max-width: 20rem;
+    padding: 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: 1.5rem;
+  }
+  a {
+    padding: 0.75rem;
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+  svg {
+    stroke: currentColor;
+  }
+}
