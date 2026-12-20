@@ -493,16 +493,66 @@ footer {
     outline-color: white;
   }
   @media (max-width: base.$tablet) {
+    --photo-height: clamp(25rem, 92vw, 34rem);
     .hero-copy {
       width: 89%;
       margin: auto auto 0;
-      padding: 10rem 0 6rem;
+      padding: clamp(15rem, 60vw, 20rem) 0 6rem;
     }
     .stage {
       min-height: 590px;
     }
+    // Frame the subject above the copy, independent of the text height.
+    .shot {
+      background: #121212;
+      height: var(--photo-height);
+      img {
+        object-position: var(--focus, 50%) 28%;
+      }
+    }
+    .guild {
+      --focus: 2%;
+    }
+    .hackathon {
+      --focus: 28%;
+    }
+    .review {
+      --focus: 4%;
+    }
+    .review,
+    .workshop {
+      img {
+        object-position: var(--focus) 65%;
+      }
+    }
+    .shot.review,
+    .shot.workshop {
+      height: calc(var(--photo-height) * 0.82);
+      mask-image: linear-gradient(black 72%, transparent);
+    }
+    .stage {
+      background: #121212;
+    }
+    .whiteboard {
+      --focus: 37%;
+    }
+    .workshop {
+      --focus: 100%;
+    }
+    .sprint {
+      --focus: 34%;
+    }
+    .lindile img {
+      object-position: 64% 18%;
+    }
     .stage::before {
-      background: linear-gradient(#12121215, #121212b8 40%, #121212f5 95%);
+      background: linear-gradient(
+          #12121210,
+          #12121224 38%,
+          #121212cc 68%,
+          #121212 100%
+        )
+        top / 100% var(--photo-height) no-repeat;
     }
     .stage button {
       top: 5rem;
@@ -558,7 +608,7 @@ footer {
 
 .postcards {
   display: grid;
-  grid-template-columns: 1fr 0.8fr 1fr;
+  grid-template-columns: 1fr 1.18fr 1fr;
   align-items: center;
   gap: 2%;
   padding: 1rem 1% 2rem;
@@ -582,7 +632,7 @@ footer {
     box-shadow: 0 16px 35px -12px #12344555;
   }
   > div:nth-child(2) .shot {
-    aspect-ratio: 3/4;
+    aspect-ratio: 1.54;
   }
   > div:last-child img {
     transform: scale(1.15);
@@ -612,8 +662,9 @@ footer {
   @media (max-width: 700px) {
     grid-template-columns: 1fr 1fr;
     gap: 1rem 0.6rem;
-    > div:first-child {
+    > div:nth-child(2) {
       grid-column: 1/-1;
+      grid-row: 1;
     }
     > div:last-child .shot {
       aspect-ratio: 3/4;

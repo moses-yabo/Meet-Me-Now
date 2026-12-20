@@ -8,8 +8,16 @@ Run `npm ci`, copy `.env.example` to `.env`, and run `npm run dev`. Open http://
 
 - Set ADMIN_PASSWORD for the single administrator. Signed cookie sessions last eight hours.
 - Set MONGODB_URI to enable persistent chat. The inbox shows the latest 100 messages across conversations. Each visitor sees up to 100 messages from their session.
-- Set SMTP_URL, MAIL_FROM and NOTIFY_TO together. Visitor messages notify the owner. Admin replies use the last email provided in the thread. Use a scoped SMTP account and test with a mail sandbox first.
+- For optional email, set SMTP_HOST, SMTP_USER, SMTP_PASSWORD, MAIL_FROM and NOTIFY_TO. Use SMTP_PORT=587 with SMTP_SECURE=false for STARTTLS or SMTP_PORT=465 with SMTP_SECURE=true for implicit TLS. Enter credentials without URL encoding. Visitor messages notify the owner. Admin replies use the last email provided in the thread. Use a scoped SMTP account and test with a mail sandbox first.
 - Supply a PDF at CV_PATH. The /cv resource route returns 404 without it. Manage the inline work photos in app/portraits and their captions in app/Moments.tsx.
+
+## Reply by email
+
+1. Configure MongoDB and SMTP above. Use a single plain email address for NOTIFY_TO. The owner must reply from that address.
+2. Use a dedicated inbox supporting IMAP over TLS and plus addressing (chat+tag@example.com). Set IMAP_HOST, IMAP_PORT (993), IMAP_USER and IMAP_PASSWORD locally and in your hosting environment. Use an app password if required. Set IMAP_ADDRESS if the login differs from the mailbox email. Use a base address without a plus sign.
+3. Restart the service. Start a new chat with a visitor email, reply from the owner inbox and check chat. Then reply to the visitor notification and check /admin. No public webhook is needed.
+
+The server checks INBOX read-only every 30 seconds. Reply above the quoted text from the original recipient address. Use plain text up to 1,500 characters and keep the total message below 1 MiB. Private reply addresses expire after 30 days. Do not forward them. Attachments are ignored. Saved messages remain in chat if SMTP delivery fails. Leave IMAP_HOST empty for direct email replies without chat sync.
 
 ## Verification
 

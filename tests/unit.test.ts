@@ -17,7 +17,8 @@ test("cookie round trip enforces expiry", async () => {
 import { vi } from "vitest";
 import mongoose from "mongoose";
 import nodemailer from "nodemailer";
-import { send } from "../app/services.server";
+import { parseReply } from "../app/inbox.server";
+import { send, receiveReply } from "../app/services.server";
 vi.hoisted(() => vi.stubEnv("MONGODB_URI", "mongodb://localhost/test"));
 test("visitor cannot target another thread and the owner receives email", async () => {
   const visitor = crypto.randomUUID();
@@ -37,9 +38,14 @@ test("visitor cannot target another thread and the owner receives email", async 
   const mail = vi.fn();
   const room = { to: vi.fn().mockReturnThis(), emit: vi.fn() };
   vi.stubGlobal("portfolioIO", room);
+  vi.stubEnv("IMAP_HOST", "");
   vi.stubEnv("NOTIFY_TO", "owner@example.org");
   vi.stubEnv("MAIL_FROM", "app@example.org");
-  vi.stubEnv("SMTP_URL", "smtp://localhost");
+  vi.stubEnv("SMTP_HOST", "smtp.example.org");
+  vi.stubEnv("SMTP_PORT", "587");
+  vi.stubEnv("SMTP_SECURE", "false");
+  vi.stubEnv("SMTP_USER", "username@example.org");
+  vi.stubEnv("SMTP_PASSWORD", "test@pass#word");
   vi.spyOn(nodemailer, "createTransport").mockReturnValue({
     sendMail: mail,
   } as any);
@@ -51,6 +57,13 @@ test("visitor cannot target another thread and the owner receives email", async 
     expect(await send(request(), true)).toHaveProperty("error");
     expect(save).not.toHaveBeenCalled();
     expect(await send(request())).toEqual({ sent: true });
+    expect(nodemailer.createTransport).toHaveBeenCalledWith({
+      host: "smtp.example.org",
+      port: 587,
+      secure: false,
+      requireTLS: true,
+      auth: { user: "username@example.org", pass: "test@pass#word" },
+    });
     expect(save).toHaveBeenCalledWith(
       expect.objectContaining({ thread: visitor, admin: false }),
     );
@@ -62,6 +75,79 @@ test("visitor cannot target another thread and the owner receives email", async 
         replyTo: "guest@example.org",
       }),
     );
+    vi.stubEnv("SMTP_PORT", "465");
+    vi.stubEnv("SMTP_SECURE", "true");
+    await send(request());
+    expect(nodemailer.createTransport).toHaveBeenLastCalledWith(
+      expect.objectContaining({ port: 465, secure: true, requireTLS: false }),
+    );
+
+    vi.stubEnv("IMAP_HOST", "imap.example.org");
+    vi.stubEnv("IMAP_USER", "chat@example.org");
+    vi.stubEnv("IMAP_PASSWORD", "test");
+    const records: any[] = [];
+    save.mockImplementation((async (row: any) => {
+      if (row._id && records.some((m) => m._id === row._id))
+        throw { code: 11000 };
+      records.push(row);
+    }) as any);
+    vi.spyOn(mongoose.models.Message, "findOne").mockImplementation(((
+      filter: any,
+    ) => ({
+      select: async () =>
+        records.find(
+          (m) =>
+            m.replyHash === filter.replyHash &&
+            m.replySender === filter.replySender,
+        ),
+    })) as any);
+    await send(request());
+    const target = mail.mock.calls[2][0].replyTo;
+    expect(target).toMatch(/^chat\+[a-f0-9]{28}@example\.org$/);
+    const inbound = (await parseReply(
+      Buffer.from(
+        [
+          "From: owner@example.org",
+          "To: " + target,
+          "Message-ID: <one@example.org>",
+          "",
+          "Thanks!",
+        ].join("\r\n"),
+      ),
+    ))!;
+    await receiveReply({ ...inbound, from: "wrong@example.org" });
+    await receiveReply({
+      ...inbound,
+      headers: new Map([["auto-submitted", "auto-replied"]]),
+    });
+    expect(records).toHaveLength(1);
+    await receiveReply(inbound);
+    await receiveReply(inbound);
+    expect(records).toHaveLength(2);
+    expect(records[1]).toMatchObject({
+      admin: true,
+      body: "Thanks!",
+      thread: visitor,
+    });
+    expect(mail.mock.calls[3][0].to).toBe("guest@example.org");
+    await receiveReply({
+      to: mail.mock.calls[3][0].replyTo,
+      id: "two",
+      from: "guest@example.org",
+      text: "Great!\n> Thanks!",
+      headers: new Map(),
+    });
+    expect(records[2]).toMatchObject({
+      admin: false,
+      body: "Great!",
+      thread: visitor,
+      email: "guest@example.org",
+    });
+    expect(mail.mock.calls[4][0].to).toBe("owner@example.org");
+    expect(room.emit).toHaveBeenCalledTimes(5);
+    vi.stubEnv("SMTP_PASSWORD", "");
+    expect(await send(request())).toEqual({ sent: true });
+    expect(mail).toHaveBeenCalledTimes(5);
   } finally {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();

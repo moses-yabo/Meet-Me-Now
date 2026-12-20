@@ -1,5 +1,10 @@
 ﻿import { createCookieSessionStorage, redirect } from "react-router";
-import { randomUUID, timingSafeEqual, createHash } from "node:crypto";
+import {
+  randomBytes,
+  randomUUID,
+  timingSafeEqual,
+  createHash,
+} from "node:crypto";
 import mongoose from "mongoose";
 import nodemailer from "nodemailer";
 import { z } from "zod";
@@ -65,6 +70,9 @@ export const input = z.object({
 const schema = new mongoose.Schema({
   thread: { type: String, index: true },
   body: String,
+  replyHash: { type: String, index: true, sparse: true, select: false },
+  replySender: { type: String, select: false },
+  replyVisitor: { type: String, select: false },
   email: String,
   admin: Boolean,
   at: { type: Date, default: Date.now, index: true },
@@ -97,7 +105,14 @@ export async function history(thread?: string): Promise<Entry[]> {
     at: m.at.toISOString(),
   }));
 }
-export async function send(request: Request, staff = false) {
+type SendResult =
+  | { sent: true; warning?: string; error?: never }
+  | { error: string; sent?: never; warning?: never };
+
+export async function send(
+  request: Request,
+  staff = false,
+): Promise<SendResult> {
   const user = await identity(request.headers.get("Cookie"));
   const result = input.safeParse(Object.fromEntries(await request.formData()));
   if (!result.success || !user.id || (staff && !user.admin))
@@ -105,33 +120,92 @@ export async function send(request: Request, staff = false) {
   const { body, email } = result.data;
   const thread = staff ? result.data.thread : user.id;
   if (!thread) return { error: "Select a conversation." };
-  let recipient = env.NOTIFY_TO;
+
+  return deliver(thread, body, staff, email);
+}
+
+export function inboundAddress() {
+  if (!env.IMAP_HOST || !env.IMAP_USER || !env.IMAP_PASSWORD) return;
+  const address = (env.IMAP_ADDRESS || env.IMAP_USER).trim().toLowerCase();
+  if (
+    z.email().safeParse(address).success &&
+    !address.includes("+") &&
+    address.split("@")[0].length <= 35
+  )
+    return address;
+}
+
+async function deliver(
+  thread: string,
+  body: string,
+  staff: boolean,
+  email?: string,
+  inboundId?: string,
+): Promise<SendResult> {
+  let visitor = email;
+  const address = inboundAddress();
+  const token = address ? randomBytes(14).toString("hex") : undefined;
+  let recipient: string | undefined;
   try {
     await connect();
-    if (staff)
-      recipient = (
+    if (!visitor && !inboundId && (staff || address))
+      visitor = (
         await Message.findOne({
           thread,
           admin: false,
           email: { $gt: "" },
         }).sort({ at: -1 })
       )?.email;
+    recipient = staff ? visitor : env.NOTIFY_TO;
     await Message.create({
+      ...(inboundId ? { _id: inboundId } : {}),
+      ...(token && recipient
+        ? {
+            replyHash: digest(token).toString("hex"),
+            replySender: recipient.toLowerCase(),
+            replyVisitor: visitor,
+          }
+        : {}),
       thread,
       body,
       email: staff ? undefined : email,
       admin: staff,
     });
-  } catch {
+  } catch (error) {
+    if (inboundId && (error as { code?: number })?.code === 11000)
+      return { sent: true };
     return { error: "Chat unavailable. Please retry later." };
   }
   globalThis.portfolioIO?.to(thread).to("staff").emit("sync");
-  if (recipient && env.SMTP_URL && env.MAIL_FROM) {
+  if (
+    recipient &&
+    env.SMTP_HOST &&
+    env.SMTP_USER &&
+    env.SMTP_PASSWORD &&
+    env.MAIL_FROM
+  ) {
     try {
-      await nodemailer.createTransport(env.SMTP_URL).sendMail({
+      const secure = env.SMTP_SECURE?.trim().toLowerCase() === "true";
+      const transport = nodemailer.createTransport({
+        host: env.SMTP_HOST,
+        port: Number(env.SMTP_PORT || 587),
+        secure,
+        requireTLS: !secure,
+        auth: { user: env.SMTP_USER, pass: env.SMTP_PASSWORD },
+      });
+      await transport.sendMail({
         from: env.MAIL_FROM,
         to: recipient,
-        replyTo: staff ? undefined : email || undefined,
+        replyTo:
+          address && token
+            ? address.replace("@", "+" + token + "@")
+            : staff
+              ? undefined
+              : email || undefined,
+        headers: {
+          "Auto-Submitted": "auto-generated",
+          "X-Auto-Response-Suppress": "All",
+        },
         subject: staff ? "Portfolio reply" : "New portfolio message",
         text: body,
       });
@@ -140,4 +214,66 @@ export async function send(request: Request, staff = false) {
     }
   }
   return { sent: true };
+}
+
+export async function receiveReply(mail: {
+  to: string;
+  from: string;
+  id: string;
+  text: string;
+  headers: Map<string, unknown>;
+}) {
+  const address = inboundAddress();
+  if (!address) return;
+  const [base, domain] = address.split("@");
+  const target = mail.to.toLowerCase();
+  const token = target.slice(base.length + 1).split("@")[0];
+  if (
+    !/^[a-f0-9]{28}$/.test(token) ||
+    target !== base + "+" + token + "@" + domain
+  )
+    return;
+  if (
+    Array.from(mail.headers).some(([Name, raw]) => {
+      const Value = String(raw);
+      return (
+        (/^auto-submitted$/i.test(Name) &&
+          Value.trim().toLowerCase() !== "no") ||
+        /^x-autoreply$|^x-autorespond$|^list-id$/i.test(Name) ||
+        (/^precedence$/i.test(Name) && /bulk|list|junk/i.test(Value)) ||
+        (/^x-spam-status$/i.test(Name) && /^yes/i.test(Value))
+      );
+    })
+  )
+    return;
+  const text = mail.text;
+  const body = text
+    .split(/^(?:>.*|On .+ wrote:|[- ]*Original Message[- ]*|From: .+)$/im)[0]
+    .trim();
+  if (!body || body.length > 1500 || /\+[a-f0-9]{28}@/i.test(body)) return;
+  await connect();
+  const source = await Message.findOne({
+    replyHash: digest(token).toString("hex"),
+    replySender: mail.from.toLowerCase(),
+    at: { $gt: new Date(Date.now() - 30 * 86400000) },
+  }).select("+replyVisitor");
+  if (
+    !source ||
+    (!source.admin && mail.from.toLowerCase() !== env.NOTIFY_TO?.toLowerCase())
+  )
+    return;
+  // MongoDB's unique primary key makes provider retries idempotent.
+  const id = digest("imap:" + token + mail.id)
+    .toString("hex")
+    .slice(0, 24);
+  const result = await deliver(
+    source.thread,
+    body,
+    !source.admin,
+    source.replyVisitor,
+    id,
+  );
+  if (result.warning)
+    console.warn("Inbound chat saved but SMTP delivery failed");
+  if (result.error) throw Error("Chat unavailable");
 }

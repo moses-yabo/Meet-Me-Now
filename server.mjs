@@ -3,7 +3,12 @@ import { createServer } from "node:http";
 import { Server } from "socket.io";
 import { createRequestHandler } from "@react-router/express";
 import { rateLimit } from "express-rate-limit";
-import { identity, origin } from "./app/services.server.ts";
+import {
+  identity,
+  origin,
+  inboundAddress,
+  receiveReply,
+} from "./app/services.server.ts";
 
 const dev = process.argv.includes("--dev");
 const app = express();
@@ -68,3 +73,9 @@ app.use(
 server.listen(Number(process.env.PORT || 3000), () =>
   console.log("Portfolio at", origin),
 );
+
+const mailbox = inboundAddress();
+if (mailbox && process.env.MONGODB_URI) {
+  const { startInbox } = await import("./app/inbox.server.ts");
+  startInbox(mailbox, receiveReply);
+}

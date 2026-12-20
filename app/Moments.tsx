@@ -1,12 +1,14 @@
 import { useState, useRef, useEffect } from "react";
 import { Pause, Play, ChevronLeft, ChevronRight } from "lucide-react";
 
-import trail from "./portraits/trail.png";
-const files = import.meta.glob<string>("./portraits/*.jpeg", {
-  eager: true,
-  import: "default",
-  query: "?url",
-});
+const files = import.meta.glob<string>(
+  ["./portraits/*.{jpeg,png}", "!./portraits/summit.jpeg"],
+  {
+    eager: true,
+    import: "default",
+    query: "?url",
+  },
+);
 const album = [
   [
     "lindile",
@@ -54,12 +56,16 @@ const album = [
     "Hikers resting among boulders beside a mountain path",
   ],
   [
-    "summit",
-    "Above the city",
-    "Standing on a rocky ledge overlooking the city and ocean",
+    "hike",
+    "The hiking crew",
+    "A group of hikers posing together on a coastal trail",
   ],
 ].map(([name, title, alt]) => ({
-  src: name === "trail" ? trail : files["./portraits/" + name + ".jpeg"],
+  src: files[
+    "./portraits/" +
+      name +
+      (name === "trail" || name === "hike" ? ".png" : ".jpeg")
+  ],
   name,
   title,
   alt,
@@ -79,7 +85,7 @@ export function Shot({ i, styleName = "" }: { i: number; styleName?: string }) {
     </figure>
   );
 }
-const slides = [3, 5, 7, 4, 10, 0, 6].map((i) => album[i]);
+const slides = [3, 5, 7, 4, 10, 6].map((i) => album[i]);
 export function BehindCode({ children }: { children: React.ReactNode }) {
   const [active, setActive] = useState(2);
 

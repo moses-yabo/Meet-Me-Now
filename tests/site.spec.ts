@@ -142,7 +142,9 @@ for (const width of [375, 1366]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     const shots = page.locator("figure.shot img");
-    await expect(shots).toHaveCount(14);
+    await expect(shots).toHaveCount(13);
+    await expect(page.locator(".postcards img[alt*='coastal']")).toHaveCount(1);
+    await expect(page.locator(".reel .lindile")).toHaveCount(0);
     await expect(
       page.locator(
         'a:has(.shot),button:has(.shot),a[download]:not([href="/cv"])',
@@ -168,7 +170,10 @@ for (const width of [375, 1366]) {
     expect(photo?.x).toBe(0);
     expect(photo?.width).toBe(width);
     expect(cta!.y).toBeGreaterThan(photo!.y);
-    expect(cta!.y + cta!.height).toBeLessThan(photo!.y + photo!.height);
+    const hero = await reel.locator(".stage").boundingBox();
+    expect(cta!.y + cta!.height).toBeLessThan(hero!.y + hero!.height);
+    if (width > 850)
+      expect(cta!.y + cta!.height).toBeLessThan(photo!.y + photo!.height);
     await reel.getByLabel("Next moment").click();
     await expect(current).toHaveText("A second opinion");
     await page.keyboard.press("ArrowLeft");
