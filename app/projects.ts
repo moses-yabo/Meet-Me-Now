@@ -346,7 +346,7 @@ export const briefs: Brief[] = [
     problem:
       "Visitors need quick access to projects without losing the freedom to explore.",
     solution:
-      "Render pages on the server, then layer filters, motion and quests onto the content.",
+      "Render pages on the server, then layer filters, motion and live chat onto the content.",
     role: "Portfolio design and full-stack implementation.",
     features: [
       "Server-rendered pages",
@@ -354,7 +354,7 @@ export const briefs: Brief[] = [
       "Responsive layout",
     ],
     flow: ["Request", "Route loader", "Rendered page", "Interactive UI"],
-    related: ["live-inbox", "quest-log"],
+    related: ["live-inbox"],
   },
   {
     ...build,
@@ -377,21 +377,6 @@ export const briefs: Brief[] = [
       "Socket notification",
       "History refresh",
     ],
-    related: ["meet-me-now", "quest-log"],
-  },
-  {
-    ...build,
-    slug: "quest-log",
-    name: "Quest log",
-    title: "Browser mini-game",
-    stack: ["React", "TypeScript"],
-    description: "Four challenges with progress that survives a return visit.",
-    problem: "Repeat visits should preserve badges without duplicating points.",
-    solution:
-      "Store distinct quest identifiers in the browser and derive a score from completed challenges.",
-    role: "Challenge design and progress tracking.",
-    features: ["Four badges", "Persistent XP", "Five ranks"],
-    flow: ["Challenge", "Unique badge", "Browser storage", "Rank"],
-    related: ["meet-me-now", "live-inbox"],
+    related: ["meet-me-now"],
   },
 ];

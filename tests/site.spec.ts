@@ -17,11 +17,11 @@ test.beforeEach(async ({ page }) => {
 });
 test("portfolio and discovery", async ({ page }) => {
   await page.goto("/");
-  const cube = page.locator(".cube");
-  const start = await cube.getAttribute("style");
-  await page.getByRole("button", { name: /whoami/ }).click();
+  await expect(page.locator(".hero h1")).toContainText("Lindile Moses Yabo");
   for (const name of [
     "SCSS",
+    "GraphQL",
+    "REST APIs",
     "Shopify Plus",
     "Liquid",
     "Custom Apps",
@@ -29,20 +29,10 @@ test("portfolio and discovery", async ({ page }) => {
     "Playwright",
     "Express",
   ])
-    await expect(
-      page.locator(".skills").getByRole("button", { name }),
-    ).toBeVisible();
-  await page.locator(".skills button").first().click();
-  await expect(page.getByText(/Try again/)).toBeVisible();
-  for (const name of [/Socket.IO/i, /MongoDB/, /Vitest/])
-    await page.getByRole("button", { name }).click();
-  await expect(cube).not.toHaveAttribute("style", start!);
-  for (const note of (await page.locator("summary").all()).slice(0, 3))
-    await note.click();
-  await page.getByRole("button", { name: "xp += 25;" }).click();
-  await expect(page.locator(".prize")).toBeVisible();
-  await page.reload();
-  await expect(page.locator(".xp")).toContainText("100 XP");
+    await expect(page.locator(".skills li", { hasText: name })).toBeVisible();
+  await page.locator(".hero .cta").click();
+  await expect(page).toHaveURL(/#projects$/);
+  await expect(page.locator(".xp,.quest")).toHaveCount(0);
   await expect(page.getByText("Chat is currently offline.")).toBeVisible();
 });
 test("pointer depth respects reduced motion", async ({ page }) => {
@@ -55,11 +45,6 @@ test("pointer depth respects reduced motion", async ({ page }) => {
     .toContain("matrix3d");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(card).toHaveCSS("transform", "none");
-  await expect(page.locator(".hero .meteor")).toHaveCSS(
-    "animation-name",
-    "none",
-  );
-  await expect(page.locator(".cube")).toHaveCSS("transition-duration", "0s");
 });
 test("mobile layout and navigation", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
@@ -117,7 +102,7 @@ import { io } from "socket.io-client";
 test("featured work, filters and project exploration", async ({ page }) => {
   await page.goto("/#projects");
   const cards = page.locator(".project-card");
-  await expect(cards).toHaveCount(13);
+  await expect(cards).toHaveCount(12);
   await page.getByRole("button", { name: "Shopify Plus", exact: true }).click();
   await expect(cards).toHaveCount(7);
   await page.getByLabel("Technology", { exact: true }).selectOption("GraphQL");
@@ -135,8 +120,21 @@ test("featured work, filters and project exploration", async ({ page }) => {
   await page.getByRole("link", { name: /YM Farm/ }).click();
   await expect(page.locator("h1")).toHaveText("YM Farm");
   await page.getByText("All projects").click();
-  await expect(page.locator(".xp")).toContainText("25 XP");
   expect((await page.request.get("/projects/missing")).status()).toBe(404);
+});
+test("hero carousel advances and pauses", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const reel = page.locator(".hero .reel");
+  const slide = reel.locator('[data-offset="0"] figcaption');
+  await expect(slide).toHaveText("A second opinion", { timeout: 8500 });
+  await reel.getByLabel("Pause slideshow").click();
+  await page.mouse.move(0, 0);
+  await reel.getByLabel("Play slideshow").waitFor();
+  await page.waitForTimeout(5300);
+  await expect(slide).toHaveText("A second opinion");
+  await reel.getByLabel("Previous moment").click();
+  await expect(slide).toHaveText("Guild presentation");
 });
 for (const width of [375, 1366]) {
   test("inline work photos at " + width, async ({ page }) => {
@@ -144,13 +142,13 @@ for (const width of [375, 1366]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     const shots = page.locator("figure.shot img");
-    await expect(shots).toHaveCount(10);
+    await expect(shots).toHaveCount(14);
     await expect(
       page.locator(
         'a:has(.shot),button:has(.shot),a[download]:not([href="/cv"])',
       ),
     ).toHaveCount(0);
-    for (const shot of await shots.all()) {
+    for (const shot of await page.locator(".wrap figure.shot img").all()) {
       await shot.scrollIntoViewIfNeeded();
       await shot.evaluate((img: HTMLImageElement) => img.decode());
     }
@@ -158,9 +156,19 @@ for (const width of [375, 1366]) {
     const reel = page.locator(".reel");
     const current = reel.locator('[data-offset="0"] figcaption');
     await expect(current).toHaveText("Guild presentation");
-    expect(
-      await reel.locator(".stage").evaluate((el) => el.clientHeight),
-    ).toBeLessThanOrEqual(460);
+    for (const dot of await reel.locator(".reel-nav button").all()) {
+      await dot.click();
+      await reel
+        .locator('[data-offset="0"] img')
+        .evaluate((img: HTMLImageElement) => img.decode());
+    }
+    await reel.getByLabel("Show Guild presentation").click();
+    const photo = await reel.locator('[data-offset="0"]').boundingBox();
+    const cta = await reel.locator(".cta").boundingBox();
+    expect(photo?.x).toBe(0);
+    expect(photo?.width).toBe(width);
+    expect(cta!.y).toBeGreaterThan(photo!.y);
+    expect(cta!.y + cta!.height).toBeLessThan(photo!.y + photo!.height);
     await reel.getByLabel("Next moment").click();
     await expect(current).toHaveText("A second opinion");
     await page.keyboard.press("ArrowLeft");
@@ -168,7 +176,15 @@ for (const width of [375, 1366]) {
     await reel.getByLabel("Show EPF hackathon").click();
     await reel.getByLabel("Previous moment").click();
     await expect(current).toHaveText("In the editor");
-    await reel.locator(".cta").click();
+    const stage = reel.locator(".hero-copy");
+    await stage.dispatchEvent("touchstart", {
+      touches: [{ identifier: 1, clientX: 230, clientY: 100 }],
+    });
+    await stage.dispatchEvent("touchend", {
+      changedTouches: [{ identifier: 1, clientX: 70, clientY: 100 }],
+    });
+    await expect(current).toHaveText("EPF hackathon");
+    await page.locator(".hero .cta").click();
     await expect(page).toHaveURL(/#projects$/);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),

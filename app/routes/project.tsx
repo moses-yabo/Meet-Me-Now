@@ -1,7 +1,7 @@
 import { Link } from "react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowLeft, ArrowUpRight, Check, ChevronRight } from "lucide-react";
-import { Art, Stack, visits } from "../ProjectGrid";
+import { Art, Stack } from "../ProjectGrid";
 import { catalog } from "../projects.server";
 import { enterprise, links, attribution } from "../projects";
 import type { Route } from "./+types/project";
@@ -21,16 +21,23 @@ export const meta = ({ data }: Route.MetaArgs) =>
   data
     ? [
         {
-          title: data.project.name + " · " + data.project.title + " | Lindile",
+          title:
+            data.project.name +
+            " · " +
+            data.project.title +
+            " | Lindile Moses Yabo",
         },
         { name: "description", content: data.project.description },
-        { property: "og:title", content: data.project.name + " | Lindile" },
+        {
+          property: "og:title",
+          content: data.project.name + " | Lindile Moses Yabo",
+        },
         { property: "og:description", content: data.project.description },
         ...(data.project.coverImage
           ? [{ property: "og:image", content: data.project.coverImage }]
           : []),
       ]
-    : [{ title: "Project not found | Lindile" }];
+    : [{ title: "Project not found | Lindile Moses Yabo" }];
 
 function Gallery({ images, name }: { images: string[]; name: string }) {
   const [selected, setSelected] = useState(0);
@@ -64,8 +71,6 @@ function Gallery({ images, name }: { images: string[]; name: string }) {
 export default function ProjectPage({
   loaderData: { project: p, related },
 }: Route.ComponentProps) {
-  const [count, setCount] = useState(0);
-  useEffect(() => setCount(visits(p.slug).length), [p.slug]);
   return (
     <main className="case">
       <div className="filter-head">
@@ -73,9 +78,6 @@ export default function ProjectPage({
           <ArrowLeft />
           All projects
         </Link>
-        <small>
-          {count >= 3 ? "★ Code explorer" : count + " / 3 explored"}
-        </small>
       </div>
       <section className="case-head">
         <div>

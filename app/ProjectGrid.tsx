@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 import "./projects.scss";
 import {
@@ -18,8 +18,6 @@ import {
   Bell,
   UserRound,
   MessagesSquare,
-  Trophy,
-  Check,
   Globe,
   Code2,
 } from "lucide-react";
@@ -58,7 +56,6 @@ const marks: Record<string, typeof Globe> = {
   "account-extensions": UserRound,
   "meet-me-now": Code2,
   "live-inbox": MessagesSquare,
-  "quest-log": Trophy,
 };
 const icons = [
   siShopify,
@@ -158,63 +155,22 @@ export function Art({ project: p }: { project: Project }) {
     </div>
   );
 }
-const visitsKey = "lindile-project-visits";
-export function visits(slug?: string) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(visitsKey) || "[]");
-    const ids = new Set<string>(
-      Array.isArray(saved) ? saved.filter((s) => symbols.includes(s)) : [],
-    );
-    if (slug) {
-      ids.add(slug);
-      localStorage.setItem(visitsKey, JSON.stringify([...ids]));
-    }
-    return [...ids];
-  } catch {
-    return slug ? [slug] : [];
-  }
-}
-export function ProjectGrid({
-  projects,
-  unlock,
-  earned,
-}: {
-  projects: Project[];
-  unlock: () => void;
-  earned: boolean;
-}) {
+export function ProjectGrid({ projects }: { projects: Project[] }) {
   const [filter, setFilter] = useState(filters[0]);
   const [tech, setTech] = useState("");
-  const [seen, setSeen] = useState<string[]>([]);
-
-  useEffect(() => {
-    setSeen(visits());
-  }, []);
-  useEffect(() => {
-    if (seen.length >= 3 && !earned) unlock();
-  }, [seen, earned, unlock]);
   const technologies = [...new Set(projects.flatMap((p) => p.stack))].sort();
   const matches = projects.filter(
     (p) =>
       (filter === filters[0] || p.tags.includes(filter)) &&
       (!tech || p.stack.includes(tech)),
   );
-  function explore(slug: string) {
-    visits(slug);
-    setSeen((old) => (old.includes(slug) ? old : [...old, slug]));
-  }
   return (
     <section id="projects">
-      <small>03 / Featured work</small>
+      <small>Featured work</small>
       <h2>Projects</h2>
       <div className="filter-head">
         <p aria-live="polite">
-          {matches.length} of {projects.length} projects ·{" "}
-          {earned
-            ? "Code explorer unlocked"
-            : "Explore three projects for 25 XP (" +
-              Math.min(seen.length, 3) +
-              "/3)"}
+          {matches.length} of {projects.length} projects
         </p>
         <select
           aria-label="Technology"
@@ -272,7 +228,7 @@ export function ProjectGrid({
                   <div className="pad">
                     <small>
                       {p.slug === "omyquant"
-                        ? "★ Flagship venture"
+                        ? "Flagship venture"
                         : category === enterprise
                           ? "Pepkor Speciality · Internal"
                           : category === personal
@@ -287,18 +243,9 @@ export function ProjectGrid({
                     </h4>
                     <p>{p.description}</p>
                     {p.status !== "Not specified" && <small>{p.status}</small>}
-                    <details
-                      onToggle={(e) => {
-                        if (e.currentTarget.open) explore(p.slug);
-                      }}
-                    >
+                    <details>
                       <summary>
-                        Field notes{" "}
-                        {seen.includes(p.slug) ? (
-                          <Check size={17} />
-                        ) : (
-                          <ArrowRight size={17} />
-                        )}
+                        Field notes <ArrowRight size={17} />
                       </summary>
                       <p>{p.solution}</p>
                       <Stack project={p} />

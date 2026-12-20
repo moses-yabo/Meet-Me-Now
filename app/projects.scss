@@ -26,14 +26,14 @@
 .stack span {
   padding: 0.55rem 0.9rem;
   font-size: 0.84rem;
-  color: #d7e6fa;
-  background: #10223d;
-  border: 1px solid #28456b;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 2rem;
 }
 .filter-list button[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--ink);
+  background: var(--button);
+  color: white;
 }
 .collection {
   margin-top: 4rem;
@@ -96,9 +96,7 @@
   grid-template-columns: 1fr 1fr;
 }
 .flagship {
-  background: linear-gradient(115deg, #0b393d, #0b202d);
-  border-color: #218475;
-  --accent: #78f6c8;
+  border-top: 4px solid var(--accent);
 }
 .flagship h4 {
   font-size: clamp(2rem, 3.7vw, 3.6rem);
@@ -111,12 +109,8 @@
   overflow: hidden;
   isolation: isolate;
   min-height: 195px;
-  color: hsl(var(--hue) 95% 78%);
-  background: radial-gradient(
-    ellipse at 50% 55%,
-    hsl(var(--hue) 67% 32%),
-    #08162b
-  );
+  color: var(--accent);
+  background: linear-gradient(135deg, #342c24, #1b1c1d);
 }
 .project-art:before {
   content: "";
@@ -144,10 +138,8 @@
   place-items: center;
   border-radius: 30%;
   border: 1px solid currentColor;
-  background: #0b2134;
-  box-shadow:
-    0 8px 0 #06162b,
-    0 11px 24px #0006;
+  background: var(--surface);
+  box-shadow: 0 8px 20px #31596320;
 }
 .orbit i {
   position: absolute;
@@ -330,12 +322,7 @@
   .project-card:hover .orbit {
     transform: rotate(8deg);
   }
-  .project-card,
-  .case-head,
-  .project-card details[open] p,
-  .screen {
-    animation: arrive 0.32s ease-out;
-  }
+
   .project-card .project-art {
     animation: unveil 0.48s ease-out;
   }
