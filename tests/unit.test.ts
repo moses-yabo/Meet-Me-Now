@@ -173,13 +173,19 @@ test("visitor cannot target another thread and the owner receives email", async 
       warning: "Saved, but email delivery failed.",
     });
     expect(warn).toHaveBeenCalledWith("[mail] SMTP failed", "EAUTH", 535);
+    vi.stubEnv("NOTIFY_TO", "");
+    await send(request());
+    expect(mail.mock.calls[8][0].to).toBe("guest@example.org");
     vi.stubEnv("SMTP_PASSWORD", "");
-    expect(await send(request())).toEqual({ sent: true });
+    expect(await send(request())).toMatchObject({
+      sent: true,
+      warning: expect.any(String),
+    });
     expect(warn).toHaveBeenCalledWith(
       "[mail] skipped, missing",
       "SMTP_PASSWORD",
     );
-    expect(mail).toHaveBeenCalledTimes(8);
+    expect(mail).toHaveBeenCalledTimes(9);
   } finally {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();

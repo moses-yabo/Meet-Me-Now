@@ -187,6 +187,41 @@ function logMailError(error: unknown) {
   );
 }
 
+function mailTransport() {
+  const missing = [
+    "SMTP_HOST",
+    "SMTP_USER",
+    "SMTP_PASSWORD",
+    "MAIL_FROM",
+  ].filter((key) => !env[key]?.trim());
+  if (missing.length) {
+    console.warn("[mail] skipped, missing", missing.join(", "));
+    return;
+  }
+  const secure = env.SMTP_SECURE?.trim().toLowerCase() === "true";
+  return nodemailer.createTransport({
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000,
+    host: env.SMTP_HOST?.trim(),
+    port: Number(env.SMTP_PORT || (secure ? 465 : 587)),
+    secure,
+    requireTLS: !secure,
+    auth: { user: env.SMTP_USER?.trim(), pass: env.SMTP_PASSWORD },
+  });
+}
+export async function checkMail() {
+  try {
+    if (!env.NOTIFY_TO?.trim()) console.warn("[mail] missing NOTIFY_TO");
+    const transport = mailTransport();
+    if (!transport) return;
+    await transport.verify();
+    console.info("[mail] SMTP login verified");
+  } catch (error) {
+    logMailError(error);
+  }
+}
+
 async function deliver(
   thread: string,
   body: string,
@@ -229,103 +264,89 @@ async function deliver(
     return { error: "Chat unavailable. Please retry later." };
   }
   globalThis.portfolioIO?.to(thread).to("staff").emit("sync");
-  const missing = [
-    "SMTP_HOST",
-    "SMTP_USER",
-    "SMTP_PASSWORD",
-    "MAIL_FROM",
-    ...(staff ? [] : ["NOTIFY_TO"]),
-  ].filter((key) => !env[key]?.trim());
-  if (missing.length) {
-    console.warn("[mail] skipped, missing", missing.join(", "));
-    return { sent: true };
-  }
-  if (!recipient) console.info("[mail] skipped, visitor has no email");
-  if (
-    recipient &&
-    env.SMTP_HOST &&
-    env.SMTP_USER &&
-    env.SMTP_PASSWORD &&
-    env.MAIL_FROM
-  ) {
-    try {
-      const secure = env.SMTP_SECURE?.trim().toLowerCase() === "true";
-      const transport = nodemailer.createTransport({
-        connectionTimeout: 10000,
-        greetingTimeout: 10000,
-        socketTimeout: 20000,
-        host: env.SMTP_HOST,
-        port: Number(env.SMTP_PORT || 587),
-        secure,
-        requireTLS: !secure,
-        auth: { user: env.SMTP_USER, pass: env.SMTP_PASSWORD },
+  const acknowledge = !staff && !inboundId && !!email;
+  if (!recipient && staff) return { sent: true };
+  const transport = mailTransport();
+  const warning = "Message saved. Email notification unavailable.";
+  if (!transport) return { sent: true, warning };
+  if (!recipient) console.warn("[mail] skipped, missing NOTIFY_TO");
+  try {
+    const sendEmail = async (
+      to: string,
+      content: ReturnType<typeof chatEmail>,
+      kind: string,
+      replyTo?: string,
+    ) => {
+      const info = await transport.sendMail({
+        from: env.MAIL_FROM,
+        to,
+        replyTo,
+        headers: {
+          "Auto-Submitted":
+            kind === "acknowledgement" ? "auto-replied" : "auto-generated",
+          "X-Auto-Response-Suppress": "All",
+        },
+        ...content,
       });
-      const sendEmail = async (
-        to: string,
-        content: ReturnType<typeof chatEmail>,
-        kind: string,
-        replyTo?: string,
-      ) => {
-        const info = await transport.sendMail({
-          from: env.MAIL_FROM,
-          to,
-          replyTo,
-          headers: {
-            "Auto-Submitted":
-              kind === "acknowledgement" ? "auto-replied" : "auto-generated",
-            "X-Auto-Response-Suppress": "All",
-          },
-          ...content,
+      if (!info?.accepted?.length)
+        throw Object.assign(new Error("No accepted recipient"), {
+          code: "EENVELOPE",
         });
-        if (!info?.accepted?.length)
-          throw Object.assign(new Error("No accepted recipient"), {
-            code: "EENVELOPE",
-          });
-        console.info("[mail] SMTP accepted", kind);
-      };
-      const replyTo =
-        address && token
-          ? address.replace("@", "+" + token + "@")
-          : staff
-            ? undefined
-            : email || undefined;
-      const jobs = [
-        sendEmail(
-          recipient,
-          chatEmail(staff, body, email, origin),
-          staff ? "visitor reply" : "owner notification",
-          replyTo,
-        ),
-      ];
-      // Only acknowledge an address supplied on this web submission. Never echo unverified visitor content.
-      if (!staff && !inboundId && email)
-        jobs.push(sendEmail(email, acknowledgement(email), "acknowledgement"));
-      const notification = Promise.all(jobs);
-      // SMTP must not hold the chat response open after MongoDB has saved it.
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      try {
-        const status = await Promise.race([
-          notification.then(() => "delivered"),
-          new Promise<string>((resolve) => {
-            timer = setTimeout(() => resolve("pending"), 3000);
-          }),
-        ]);
-        if (status === "pending") {
-          void notification.catch(logMailError);
-          return {
-            sent: true,
-            warning: "Message saved. Email notification pending.",
-          };
+      console.info("[mail] SMTP accepted", kind);
+    };
+    const replyTo =
+      address && token
+        ? address.replace("@", "+" + token + "@")
+        : staff
+          ? undefined
+          : email || undefined;
+    const jobs = recipient
+      ? [
+          sendEmail(
+            recipient,
+            chatEmail(staff, body, email, origin),
+            staff ? "visitor reply" : "owner notification",
+            replyTo,
+          ),
+        ]
+      : [];
+    // Only acknowledge an address supplied on this web submission. Never echo unverified visitor content.
+    if (acknowledge && email)
+      jobs.push(sendEmail(email, acknowledgement(email), "acknowledgement"));
+    const notification = Promise.allSettled(jobs).then((results) => {
+      let failed = false;
+      for (const result of results)
+        if (result.status === "rejected") {
+          failed = true;
+          logMailError(result.reason);
         }
-      } finally {
-        clearTimeout(timer);
+      return failed;
+    });
+    // Email delivery must not hold the chat response open after MongoDB has saved it.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const status = await Promise.race([
+        notification.then((failed) => (failed ? "failed" : "delivered")),
+        new Promise<string>((resolve) => {
+          timer = setTimeout(() => resolve("pending"), 3000);
+        }),
+      ]);
+      if (status === "failed")
+        return { sent: true, warning: "Saved, but email delivery failed." };
+      if (status === "pending") {
+        return {
+          sent: true,
+          warning: "Message saved. Email notification pending.",
+        };
       }
-    } catch (error) {
-      logMailError(error);
-      return { sent: true, warning: "Saved, but email delivery failed." };
+    } finally {
+      clearTimeout(timer);
     }
+  } catch (error) {
+    logMailError(error);
+    return { sent: true, warning: "Saved, but email delivery failed." };
   }
-  return { sent: true };
+  return recipient ? { sent: true } : { sent: true, warning };
 }
 
 export async function receiveReply(mail: {
@@ -386,6 +407,6 @@ export async function receiveReply(mail: {
     id,
   );
   if (result.warning)
-    console.warn("Inbound chat saved but SMTP delivery failed");
+    console.warn("Inbound chat saved but email delivery was not confirmed");
   if (result.error) throw Error("Chat unavailable");
 }

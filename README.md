@@ -11,6 +11,10 @@ Run `npm ci`, copy `.env.example` to `.env`, and run `npm run dev`. Open http://
 - For optional email, set SMTP_HOST, SMTP_USER, SMTP_PASSWORD, MAIL_FROM and NOTIFY_TO. Use SMTP_PORT=587 with SMTP_SECURE=false for STARTTLS or SMTP_PORT=465 with SMTP_SECURE=true for implicit TLS. Enter credentials without URL encoding. Visitor messages notify the owner. Admin replies use the last email provided in the thread. Use a scoped SMTP account and test with a mail sandbox first.
 - Supply a PDF at CV_PATH. The /cv resource route returns 404 without it. Manage the inline work photos in app/portraits and their captions in app/Moments.tsx.
 
+## Outgoing email
+
+All outgoing email uses Nodemailer over SMTP. [Render Free blocks ports 25, 465 and 587](https://render.com/docs/free). For a provider that supports STARTTLS on port 2525, set SMTP_PORT=2525 and SMTP_SECURE=false. Use the host and credentials from that provider. Gmail SMTP requires a host that permits 465 or 587.
+
 ## Reply by email
 
 1. Configure MongoDB and SMTP above. Use a single plain email address for NOTIFY_TO. The owner must reply from that address.

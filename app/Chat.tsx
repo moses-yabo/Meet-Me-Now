@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState, useRef, useCallback } from "react";
 
 import { io } from "socket.io-client";
+import { LoaderCircle, Send } from "lucide-react";
 import type { Entry } from "./services.server";
 export default function Chat({
   messages,
@@ -136,7 +137,23 @@ export default function Chat({
           maxLength={1500}
           placeholder="Write a message…"
         />
-        <button disabled={busy}>{busy ? "Sending..." : "Send message"}</button>
+        <button
+          type="submit"
+          className="chat-send"
+          disabled={busy}
+          aria-busy={busy}
+        >
+          {busy ? (
+            <LoaderCircle
+              className="chat-spinner"
+              size={18}
+              aria-hidden="true"
+            />
+          ) : (
+            <Send size={18} aria-hidden="true" />
+          )}
+          {busy ? "Sending..." : "Send message"}
+        </button>
         <span role="status">{notice}</span>
       </form>
     </div>
