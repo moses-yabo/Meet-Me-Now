@@ -91,6 +91,36 @@ export type Entry = {
   admin: boolean;
   at: string;
 };
+// Never log the raw driver error. It can include credentials and hostnames.
+export async function loadChat(thread?: string) {
+  if (!enabled) {
+    console.error("[chat] MONGODB_URI missing");
+    return null;
+  }
+  try {
+    return await history(thread);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    const reason = /authentication failed|bad auth/i.test(message)
+      ? "authentication failed"
+      : /not authorized|unauthorized/i.test(message)
+        ? "insufficient database permissions"
+        : /querySrv|ENOTFOUND|EAI_AGAIN|queryTxt/i.test(message)
+          ? "DNS lookup failed"
+          : /certificate|TLS|SSL/i.test(message)
+            ? "TLS connection failed"
+            : /invalid scheme|connection string|URI malformed|unescaped/i.test(
+                  message,
+                )
+              ? "invalid MongoDB URI"
+              : error instanceof mongoose.Error.MongooseServerSelectionError ||
+                  /timed out|ECONNREFUSED|IP address/i.test(message)
+                ? "server unreachable, check Atlas IP access and cluster status"
+                : "message query failed";
+    console.error("[chat]", reason);
+    return null;
+  }
+}
 export async function history(thread?: string): Promise<Entry[]> {
   await connect();
   const rows = await Message.find(thread ? { thread } : {})

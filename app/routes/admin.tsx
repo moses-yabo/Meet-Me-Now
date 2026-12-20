@@ -3,7 +3,7 @@ import {
   requireAdmin,
   identity,
   sessions,
-  history,
+  loadChat,
   send,
 } from "../services.server";
 import Chat from "../Chat";
@@ -12,7 +12,7 @@ import ProjectEditor from "../ProjectEditor";
 import type { Route } from "./+types/admin";
 export const middleware = [requireAdmin];
 export async function loader() {
-  return { messages: await history().catch(() => null), ...(await catalog()) };
+  return { messages: await loadChat(), ...(await catalog()) };
 }
 export async function action({ request }: Route.ActionArgs) {
   if (new URL(request.url).searchParams.has("logout")) {

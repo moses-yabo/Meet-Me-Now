@@ -1,17 +1,20 @@
 ﻿import express from "express";
 import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
 import { Server } from "socket.io";
 import { createRequestHandler } from "@react-router/express";
 import { rateLimit } from "express-rate-limit";
 import {
   identity,
   origin,
+  loadChat,
   inboundAddress,
   receiveReply,
 } from "./app/services.server.ts";
 
 const dev = process.argv.includes("--dev");
 const app = express();
+app.get("/healthz", (_req, res) => res.status(200).send("OK"));
 if (process.env.TRUST_PROXY_HOPS)
   app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS));
 const server = createServer(app);
@@ -70,9 +73,17 @@ app.use(
       : await import("./build/server/index.js"),
   }),
 );
-server.listen(Number(process.env.PORT || 3000), () =>
-  console.log("Portfolio at", origin),
-);
+const port = Number(process.env.PORT || 3000);
+server.listen({ port, host: process.env.RENDER ? "0.0.0.0" : undefined }, () => {
+  const bound = server.address();
+  console.log(`Portfolio at ${origin} listening on ${bound.address}:${bound.port}`);
+  if (process.env.NODE_ENV === "production") {
+    // Probe the same read as a new visitor without fetching real conversations.
+    void loadChat(randomUUID()).then((messages) => {
+      if (messages !== null) console.log("[chat] MongoDB read succeeded");
+    });
+  }
+});
 
 const mailbox = inboundAddress();
 if (mailbox && process.env.MONGODB_URI) {

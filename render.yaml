@@ -4,6 +4,7 @@
     runtime: node
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
+    healthCheckPath: /healthz
     plan: 0.5c-512mb
     numInstances: 1
     envVars:

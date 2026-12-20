@@ -18,7 +18,7 @@ import { vi } from "vitest";
 import mongoose from "mongoose";
 import nodemailer from "nodemailer";
 import { parseReply } from "../app/inbox.server";
-import { send, receiveReply } from "../app/services.server";
+import { loadChat, send, receiveReply } from "../app/services.server";
 vi.hoisted(() => vi.stubEnv("MONGODB_URI", "mongodb://localhost/test"));
 test("visitor cannot target another thread and the owner receives email", async () => {
   const visitor = crypto.randomUUID();
@@ -213,6 +213,19 @@ test("publish validated settings and read only approved internal assets", async 
     expect((await get()).liveUrl).toBe("https://example.org/#access");
     record.approved = false;
     expect((await get()).liveUrl).toBe("");
+  } finally {
+    vi.restoreAllMocks();
+  }
+});
+
+test("chat reports the database failure without exposing connection details", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(mongoose, "connect").mockRejectedValue(
+    new Error("bad auth : authentication failed secret-value"),
+  );
+  try {
+    expect(await loadChat()).toBeNull();
+    expect(log.mock.calls).toEqual([["[chat]", "authentication failed"]]);
   } finally {
     vi.restoreAllMocks();
   }

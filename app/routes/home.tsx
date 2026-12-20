@@ -30,7 +30,7 @@ import {
 import playwrightLogo from "../playwright-logo.svg";
 import { randomUUID } from "node:crypto";
 import { access } from "node:fs/promises";
-import { identity, sessions, history, send, enabled } from "../services.server";
+import { identity, sessions, loadChat, send } from "../services.server";
 import Chat from "../Chat";
 import type { Route } from "./+types/home";
 export const meta = () => [
@@ -46,7 +46,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const visitor = id || randomUUID();
   session.set("id", visitor);
   const [messages, { projects }] = await Promise.all([
-    enabled ? history(visitor).catch(() => null) : null,
+    loadChat(visitor),
     catalog(),
   ]);
   const cv = await access(process.env.CV_PATH || "cv.pdf").then(
