@@ -1,4 +1,5 @@
-﻿import { createCookieSessionStorage, redirect } from "react-router";
+import { acknowledgement, chatEmail } from "./email.server.ts";
+import { createCookieSessionStorage, redirect } from "react-router";
 import {
   randomBytes,
   randomUUID,
@@ -165,6 +166,27 @@ export function inboundAddress() {
     return address;
 }
 
+function logMailError(error: unknown) {
+  // SMTP response text can contain addresses, so log only known error codes.
+  const err = error as { code?: string; responseCode?: number };
+  const code = [
+    "EAUTH",
+    "ETIMEDOUT",
+    "ESOCKET",
+    "ECONNECTION",
+    "EDNS",
+    "EENVELOPE",
+    "EMESSAGE",
+    "ETLS",
+    "ECONNREFUSED",
+  ].find((value) => value === err?.code);
+  console.warn(
+    "[mail] SMTP failed",
+    code || "unknown",
+    Number.isInteger(err?.responseCode) ? err.responseCode : "",
+  );
+}
+
 async function deliver(
   thread: string,
   body: string,
@@ -207,6 +229,18 @@ async function deliver(
     return { error: "Chat unavailable. Please retry later." };
   }
   globalThis.portfolioIO?.to(thread).to("staff").emit("sync");
+  const missing = [
+    "SMTP_HOST",
+    "SMTP_USER",
+    "SMTP_PASSWORD",
+    "MAIL_FROM",
+    ...(staff ? [] : ["NOTIFY_TO"]),
+  ].filter((key) => !env[key]?.trim());
+  if (missing.length) {
+    console.warn("[mail] skipped, missing", missing.join(", "));
+    return { sent: true };
+  }
+  if (!recipient) console.info("[mail] skipped, visitor has no email");
   if (
     recipient &&
     env.SMTP_HOST &&
@@ -217,29 +251,77 @@ async function deliver(
     try {
       const secure = env.SMTP_SECURE?.trim().toLowerCase() === "true";
       const transport = nodemailer.createTransport({
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 20000,
         host: env.SMTP_HOST,
         port: Number(env.SMTP_PORT || 587),
         secure,
         requireTLS: !secure,
         auth: { user: env.SMTP_USER, pass: env.SMTP_PASSWORD },
       });
-      await transport.sendMail({
-        from: env.MAIL_FROM,
-        to: recipient,
-        replyTo:
-          address && token
-            ? address.replace("@", "+" + token + "@")
-            : staff
-              ? undefined
-              : email || undefined,
-        headers: {
-          "Auto-Submitted": "auto-generated",
-          "X-Auto-Response-Suppress": "All",
-        },
-        subject: staff ? "Portfolio reply" : "New portfolio message",
-        text: body,
-      });
-    } catch {
+      const sendEmail = async (
+        to: string,
+        content: ReturnType<typeof chatEmail>,
+        kind: string,
+        replyTo?: string,
+      ) => {
+        const info = await transport.sendMail({
+          from: env.MAIL_FROM,
+          to,
+          replyTo,
+          headers: {
+            "Auto-Submitted":
+              kind === "acknowledgement" ? "auto-replied" : "auto-generated",
+            "X-Auto-Response-Suppress": "All",
+          },
+          ...content,
+        });
+        if (!info?.accepted?.length)
+          throw Object.assign(new Error("No accepted recipient"), {
+            code: "EENVELOPE",
+          });
+        console.info("[mail] SMTP accepted", kind);
+      };
+      const replyTo =
+        address && token
+          ? address.replace("@", "+" + token + "@")
+          : staff
+            ? undefined
+            : email || undefined;
+      const jobs = [
+        sendEmail(
+          recipient,
+          chatEmail(staff, body, email, origin),
+          staff ? "visitor reply" : "owner notification",
+          replyTo,
+        ),
+      ];
+      // Only acknowledge an address supplied on this web submission. Never echo unverified visitor content.
+      if (!staff && !inboundId && email)
+        jobs.push(sendEmail(email, acknowledgement(), "acknowledgement"));
+      const notification = Promise.all(jobs);
+      // SMTP must not hold the chat response open after MongoDB has saved it.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const status = await Promise.race([
+          notification.then(() => "delivered"),
+          new Promise<string>((resolve) => {
+            timer = setTimeout(() => resolve("pending"), 3000);
+          }),
+        ]);
+        if (status === "pending") {
+          void notification.catch(logMailError);
+          return {
+            sent: true,
+            warning: "Message saved. Email notification pending.",
+          };
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    } catch (error) {
+      logMailError(error);
       return { sent: true, warning: "Saved, but email delivery failed." };
     }
   }

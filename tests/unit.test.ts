@@ -1,4 +1,5 @@
-﻿import { test, expect } from "vitest";
+import { acknowledgement, chatEmail } from "../app/email.server.ts";
+import { test, expect } from "vitest";
 import { sessions, input, identity } from "../app/services.server";
 test("rejects blank or oversized messages", () => {
   for (const body of ["  ", "x".repeat(1501)])
@@ -35,7 +36,9 @@ test("visitor cannot target another thread and the owner receives email", async 
         email: "guest@example.org",
       }),
     });
-  const mail = vi.fn();
+  const mail = vi
+    .fn()
+    .mockResolvedValue({ accepted: ["recipient@example.org"] });
   const room = { to: vi.fn().mockReturnThis(), emit: vi.fn() };
   vi.stubGlobal("portfolioIO", room);
   vi.stubEnv("IMAP_HOST", "");
@@ -58,6 +61,9 @@ test("visitor cannot target another thread and the owner receives email", async 
     expect(save).not.toHaveBeenCalled();
     expect(await send(request())).toEqual({ sent: true });
     expect(nodemailer.createTransport).toHaveBeenCalledWith({
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 20000,
       host: "smtp.example.org",
       port: 587,
       secure: false,
@@ -75,6 +81,16 @@ test("visitor cannot target another thread and the owner receives email", async 
         replyTo: "guest@example.org",
       }),
     );
+    expect(mail.mock.calls[1][0]).toMatchObject({
+      to: "guest@example.org",
+      subject: "Your message has been sent to Lindile Moses Yabo",
+      html: expect.stringContaining("Shopify storefronts"),
+      text: expect.stringContaining("custom and private apps"),
+    });
+    expect(mail.mock.calls[0][0].subject).toBe(
+      "New portfolio message | Lindile Moses Yabo",
+    );
+    mail.mockClear();
     vi.stubEnv("SMTP_PORT", "465");
     vi.stubEnv("SMTP_SECURE", "true");
     await send(request());
@@ -129,9 +145,9 @@ test("visitor cannot target another thread and the owner receives email", async 
       body: "Thanks!",
       thread: visitor,
     });
-    expect(mail.mock.calls[3][0].to).toBe("guest@example.org");
+    expect(mail.mock.calls[4][0].to).toBe("guest@example.org");
     await receiveReply({
-      to: mail.mock.calls[3][0].replyTo,
+      to: mail.mock.calls[4][0].replyTo,
       id: "two",
       from: "guest@example.org",
       text: "Great!\n> Thanks!",
@@ -143,11 +159,27 @@ test("visitor cannot target another thread and the owner receives email", async 
       thread: visitor,
       email: "guest@example.org",
     });
-    expect(mail.mock.calls[4][0].to).toBe("owner@example.org");
+    expect(mail.mock.calls[5][0].to).toBe("owner@example.org");
     expect(room.emit).toHaveBeenCalledTimes(5);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mail.mockRejectedValueOnce(
+      Object.assign(new Error("private response"), {
+        code: "EAUTH",
+        responseCode: 535,
+      }),
+    );
+    expect(await send(request())).toMatchObject({
+      sent: true,
+      warning: "Saved, but email delivery failed.",
+    });
+    expect(warn).toHaveBeenCalledWith("[mail] SMTP failed", "EAUTH", 535);
     vi.stubEnv("SMTP_PASSWORD", "");
     expect(await send(request())).toEqual({ sent: true });
-    expect(mail).toHaveBeenCalledTimes(5);
+    expect(warn).toHaveBeenCalledWith(
+      "[mail] skipped, missing",
+      "SMTP_PASSWORD",
+    );
+    expect(mail).toHaveBeenCalledTimes(8);
   } finally {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -228,5 +260,46 @@ test("chat reports the database failure without exposing connection details", as
     expect(log.mock.calls).toEqual([["[chat]", "authentication failed"]]);
   } finally {
     vi.restoreAllMocks();
+  }
+});
+
+test("email templates escape visitor content and keep private text out of confirmations", () => {
+  const note = chatEmail(
+    false,
+    "<img src=x>\nPrivate & personal",
+    undefined,
+    "https://example.org",
+  );
+  expect(note.html).toContain("&lt;img src=x&gt;<br>Private &amp; personal");
+  expect(note.text).toContain("Private & personal");
+  expect(acknowledgement().html).not.toContain("Private & personal");
+  expect(acknowledgement().html).not.toContain("/admin");
+});
+
+import { simpleParser } from "mailparser";
+test("acknowledgement embeds the profile photo and hides an unavailable CV", async () => {
+  vi.stubEnv("CV_PATH", "missing-test-cv.pdf");
+  try {
+    const email = acknowledgement();
+    const transport = nodemailer.createTransport({
+      streamTransport: true,
+      buffer: true,
+    });
+    const sent = await transport.sendMail({
+      ...email,
+      from: "portfolio@example.org",
+      to: "visitor@example.org",
+    });
+    const parsed = await simpleParser(sent.message);
+    expect(parsed.attachments).toHaveLength(1);
+    expect(parsed.attachments[0].contentType).toBe("image/jpeg");
+    expect(parsed.html).toContain("data:image/jpeg;base64,");
+    expect(email.html).not.toContain("/cv");
+    expect(email.text).not.toContain("/cv");
+    expect(
+      chatEmail(false, "Hello", undefined, "https://example.org"),
+    ).not.toHaveProperty("attachments");
+  } finally {
+    vi.unstubAllEnvs();
   }
 });

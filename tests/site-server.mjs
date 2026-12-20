@@ -10,7 +10,13 @@ collection.updateOne = async ({ _id }, update) => {
   publications.set(_id, { _id, ...update.$set });
   return { acknowledged: true, matchedCount: 1 };
 };
-mongoose.models.Message.collection.find = () => {
-  throw Error("Chat offline in browser tests");
+const messages = [];
+mongoose.models.Message.collection.find = ({ thread }) => ({
+  toArray: async () =>
+    messages.filter((m) => !thread || m.thread === thread).reverse(),
+});
+mongoose.models.Message.collection.insertOne = async (row) => {
+  messages.push(row);
+  return { acknowledged: true, insertedId: row._id };
 };
 await import("../server.mjs");

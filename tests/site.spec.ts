@@ -33,7 +33,7 @@ test("portfolio and discovery", async ({ page }) => {
   await page.locator(".hero .cta").click();
   await expect(page).toHaveURL(/#projects$/);
   await expect(page.locator(".xp,.quest")).toHaveCount(0);
-  await expect(page.getByText("Chat is currently offline.")).toBeVisible();
+  await expect(page.getByLabel("Message", { exact: true })).toBeVisible();
 });
 test("pointer depth respects reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -215,4 +215,30 @@ test("visitor cookie authorizes a same-origin socket", async ({
   } finally {
     socket.close();
   }
+});
+
+test("chat keeps a draft after a 503 and retries without navigating", async ({
+  page,
+}) => {
+  await page.goto("/#contact");
+  await expect(page.locator("#contact small")).toContainText("Connected");
+  const draft = page.getByLabel("Message", { exact: true });
+  await draft.fill("Hello from a visitor");
+  await page.route("**/chat", (route) =>
+    route.fulfill({ status: 503, body: "Service unavailable" }),
+  );
+  const submit = page.getByRole("button", { name: "Send message" });
+  await submit.click();
+  await expect(page.getByText(/Delivery unconfirmed/)).toBeVisible();
+  await expect(draft).toHaveValue("Hello from a visitor");
+  await expect(
+    page.getByRole("button", { name: "Refresh conversation" }),
+  ).toBeVisible();
+  await page.unroute("**/chat");
+  await submit.click();
+  await expect(page.locator(".chat-history")).toContainText(
+    "Hello from a visitor",
+  );
+  await expect(draft).toHaveValue("");
+  await expect(page).toHaveURL(/#contact/);
 });
