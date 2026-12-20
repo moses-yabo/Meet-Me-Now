@@ -299,7 +299,7 @@ async function deliver(
       ];
       // Only acknowledge an address supplied on this web submission. Never echo unverified visitor content.
       if (!staff && !inboundId && email)
-        jobs.push(sendEmail(email, acknowledgement(), "acknowledgement"));
+        jobs.push(sendEmail(email, acknowledgement(email), "acknowledgement"));
       const notification = Promise.all(jobs);
       // SMTP must not hold the chat response open after MongoDB has saved it.
       let timer: ReturnType<typeof setTimeout> | undefined;

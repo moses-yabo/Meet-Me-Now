@@ -31,7 +31,7 @@ test("visitor cannot target another thread and the owner receives email", async 
       method: "POST",
       headers: { Cookie: cookie },
       body: new URLSearchParams({
-        body: "Hello",
+        body: "Hello Liyema",
         thread: crypto.randomUUID(),
         email: "guest@example.org",
       }),
@@ -302,4 +302,30 @@ test("acknowledgement embeds the profile photo and hides an unavailable CV", asy
   } finally {
     vi.unstubAllEnvs();
   }
+});
+
+test("personal acknowledgements match email usernames and include the photo", () => {
+  for (const name of [
+    "Liema",
+    "LIAM",
+    "Mniki",
+    "Liyema.Mniki",
+    "liyema23",
+    "liyemamniki",
+  ]) {
+    const note = acknowledgement(name + "@example.org");
+    expect(note.html).toContain("For Liyema Mniki");
+    expect(note.text).toContain("I love you");
+    expect(note.attachments).toHaveLength(1);
+    expect(note.html).not.toContain("Explore my projects");
+    expect(note.html).not.toContain("/cv");
+  }
+  for (const recipient of [
+    "william@example.org",
+    "liamson@example.org",
+    "guest@liyema.org",
+    "guest+mniki@example.org",
+    "Hello Liyema",
+  ])
+    expect(acknowledgement(recipient).text).not.toContain("Liyema");
 });

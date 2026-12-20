@@ -17,6 +17,7 @@ function escapeHtml(value: string) {
 
 type Content = {
   profile?: boolean;
+  personal?: boolean;
   subject: string;
   label: string;
   heading: string;
@@ -29,14 +30,15 @@ type Content = {
 };
 
 function render(c: Content) {
-  const cv = c.profile && existsSync(process.env.CV_PATH || "cv.pdf");
+  const cv =
+    c.profile && !c.personal && existsSync(process.env.CV_PATH || "cv.pdf");
   const text = [
     name,
     c.heading,
     c.intro,
     c.detail,
     c.message,
-    c.action + " — " + c.url,
+    ...(c.personal ? [] : [c.action + " \u2014 " + c.url]),
     ...(cv ? ["Download my CV — " + portfolio + "/cv"] : []),
     c.footer,
   ].join("\n\n");
@@ -61,9 +63,13 @@ ${c.profile ? `<img src="cid:${photoId}" width="510" alt="Lindile Moses Yabo ske
 <div style="color:#eebf7a;font-size:13px;font-weight:bold;margin-bottom:10px">${escapeHtml(c.detail)}</div>
 <div style="font-size:16px;line-height:1.65;color:#eef2f3">${escapeHtml(c.message).replace(/\r?\n/g, "<br>")}</div>
 </td></tr></table>
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 14px"><tr><td bgcolor="#eebf7a" style="border-radius:8px">
+${
+  c.personal
+    ? ""
+    : `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 14px"><tr><td bgcolor="#eebf7a" style="border-radius:8px">
 <a href="${escapeHtml(c.url)}" style="display:inline-block;padding:15px 22px;color:#162024;font-size:15px;font-weight:bold;text-decoration:none">${c.action} &nbsp; &#8599;</a>
-</td></tr></table>
+</td></tr></table>`
+}
 ${cv ? `<p style="margin:0 0 14px"><a href="${portfolio}/cv" style="color:#eebf7a;font-size:15px">Download my CV (PDF)</a></p>` : ""}
 </td></tr>
 <tr><td style="padding:20px 7%;border-top:1px solid #354449;color:#bdccd1;font-size:13px;line-height:1.6">${c.footer}</td></tr>
@@ -87,7 +93,33 @@ ${cv ? `<p style="margin:0 0 14px"><a href="${portfolio}/cv" style="color:#eebf7
   };
 }
 
-export function acknowledgement() {
+export function acknowledgement(recipient = "") {
+  const [local, domain] = recipient.split("@");
+  const username = local.split("+")[0];
+  if (
+    domain &&
+    username
+      .split(/[^a-z]+/i)
+      .some((part) => /^(?:liema|liyema|liam|mniki)+$/i.test(part))
+  ) {
+    return render({
+      profile: true,
+      personal: true,
+      subject: "Your message has been sent to Lindile Moses Yabo",
+      label: "A PERSONAL NOTE",
+      heading: "For Liyema Mniki",
+      intro:
+        "Thank you for reaching out. Your message has been sent to Lindile Moses Yabo.",
+      detail: "Dear Liyema,",
+      message:
+        "I love you more than I know how to put into words. I miss our conversations. I miss telling you the little things about my day and hearing about yours.\n\nI wish we could have those conversations again. But I know I can't fix what we've lost. I'm grateful for the time we shared, and I'll always hold those memories close.\n\nWith love,\nLindile",
+      action: "",
+      url: "",
+      footer:
+        "This personal note was sent automatically in response to a portfolio chat message.",
+    });
+  }
+
   return render({
     profile: true,
     subject: "Your message has been sent to Lindile Moses Yabo",
