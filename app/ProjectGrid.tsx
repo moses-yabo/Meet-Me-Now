@@ -166,8 +166,9 @@ export function ProjectGrid({ projects }: { projects: Project[] }) {
   );
   return (
     <section id="projects">
-      <small>Featured work</small>
-      <h2>Projects</h2>
+      <h2>
+        <span className="index">03 / </span>Projects
+      </h2>
       <div className="filter-head">
         <p aria-live="polite">
           {matches.length} of {projects.length} projects

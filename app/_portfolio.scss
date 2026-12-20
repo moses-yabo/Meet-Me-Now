@@ -1,0 +1,372 @@
+$mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+
+.portfolio {
+  nav {
+    background: #101619f5;
+    backdrop-filter: blur(18px);
+  }
+  .bar {
+    padding: 1rem 0;
+  }
+  .brand svg {
+    color: var(--accent);
+    margin-right: 0.35rem;
+  }
+  .links a:last-child,
+  .hero-copy .cta {
+    background: var(--accent);
+    color: var(--page);
+    border: 0;
+    font-weight: 700;
+    border-radius: 8px;
+    &:hover {
+      background: #ffdaa3;
+    }
+  }
+  .links a:last-child {
+    padding: 0.65rem 1.15rem;
+  }
+  .hero-copy .cta {
+    padding: 1rem 1.35rem;
+  }
+  .actions {
+    font-size: 1rem;
+    gap: 1rem clamp(1.5rem, 8vw, 2.5rem);
+  }
+  .hero-copy p {
+    max-width: 32rem;
+    font-size: clamp(1rem, 1.45vw, 1.2rem);
+    line-height: 1.6;
+  }
+  .hero-copy small,
+  .reel-nav small,
+  .project-card small {
+    font-family: $mono;
+  }
+  .hero-copy small {
+    display: inline-flex;
+    align-items: center;
+    letter-spacing: 0.13em;
+    color: var(--accent);
+  }
+  .hero-copy small:before {
+    height: 8px;
+    width: 8px;
+    margin: 0 12px 0 0;
+    box-shadow: 0 0 0 4px #eebf7a24;
+  }
+  .hero-copy h1 span {
+    color: var(--accent);
+  }
+  .reel-nav button[aria-pressed="true"]::after {
+    background: var(--accent);
+  }
+  .slide-title {
+    display: inline-block;
+    min-width: 13rem;
+    text-align: left;
+    color: white;
+    letter-spacing: 0.06em;
+    margin-left: 0.8rem;
+    padding-left: 0.8rem;
+    border-left: 1px solid #ffffff60;
+  }
+  .wrap > section {
+    padding-block: clamp(4rem, 7.5vw, 7rem);
+    position: relative;
+  }
+  .wrap > section:before {
+    content: "+";
+    position: absolute;
+    top: 0;
+    right: 0;
+    translate: 0 -50%;
+    font: 1.25rem $mono;
+    color: var(--accent);
+  }
+  h2 {
+    font-size: clamp(2.25rem, 5.3vw, 5rem);
+    font-weight: 750;
+    letter-spacing: -0.032em;
+    margin: 0 0 2rem;
+  }
+  .index {
+    font: 500 0.32em $mono;
+    letter-spacing: -0.06em;
+    vertical-align: top;
+    display: inline-block;
+    margin: 0.45em 0.65em 0 0;
+  }
+  #about p,
+  #contact p {
+    font-size: clamp(1.05rem, 1.6vw, 1.32rem);
+    max-width: 44ch;
+  }
+  .skills {
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .skills li {
+    background: #151e22;
+    padding: 1.6rem 1.2rem;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .skills li:hover {
+    background: #202d32;
+  }
+  .skills p {
+    line-height: 1.45;
+    margin-top: 0.3rem;
+  }
+  .collection > h3 {
+    display: flex;
+    align-items: center;
+    gap: 1.3rem;
+  }
+  .collection > h3:after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+  .project-card {
+    border-radius: 12px;
+  }
+  .project-card small {
+    font-size: 0.71rem;
+    letter-spacing: 0.06em;
+  }
+  .project-card .case-link {
+    color: var(--accent);
+  }
+  .milestones p {
+    padding: 0.8rem 0;
+    border-top: 1px solid var(--line);
+  }
+  #contact .panel {
+    border-top: 3px solid var(--accent);
+    padding: clamp(1.2rem, 3vw, 2.2rem);
+  }
+  #contact h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+  #contact h3 svg {
+    color: var(--accent);
+  }
+  #contact :is(input, textarea) {
+    background: var(--page);
+    border-color: var(--line);
+  }
+  #contact textarea {
+    min-height: 7.8rem;
+  }
+  #contact small {
+    font: 0.75rem $mono;
+    letter-spacing: 0.06em;
+  }
+  footer {
+    padding: 2rem 0;
+  }
+}
+.glyphs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background-image: radial-gradient(#ffdfad50 0.8px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(
+    90deg,
+    black,
+    transparent 15%,
+    transparent 42%,
+    black 87%
+  );
+  i {
+    position: absolute;
+    font: 600 clamp(0.85rem, 1.3vw, 1.35rem) $mono;
+    color: #ffda9e9c;
+    text-shadow: 0 1px 6px #101619;
+  }
+}
+.tech-strip {
+  display: flex;
+  align-items: center;
+  position: relative;
+  background: var(--accent);
+  color: var(--page);
+  padding: 1.35rem 0;
+  button {
+    position: absolute;
+    right: 1rem;
+    border: 1px solid #10161985;
+    padding: 0.55rem;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+}
+.tech-window {
+  display: flex;
+  overflow: hidden;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    black 4%,
+    black calc(100% - 100px),
+    transparent calc(100% - 55px)
+  );
+}
+.tech-track {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: clamp(2rem, 5vw, 6rem);
+  padding-right: clamp(2rem, 5vw, 6rem);
+  min-width: 100%;
+  flex: none;
+  div {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 1.18rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tech-track {
+    animation: tech-scroll 45s linear infinite;
+  }
+  .tech-strip[data-paused="true"] .tech-track {
+    animation-play-state: paused;
+  }
+  .glyphs i {
+    animation: drift 13s ease-in-out infinite alternate;
+  }
+  .reel[data-playing="false"] .glyphs i {
+    animation-play-state: paused;
+  }
+  .portfolio .hero-copy {
+    animation: enter-copy 0.75s ease-out both;
+  }
+  .portfolio .skills li {
+    transition: background 0.25s;
+  }
+  .portfolio .skills li svg {
+    transition: transform 0.35s;
+  }
+  .portfolio .skills li:hover svg {
+    transform: perspective(200px) rotateY(-20deg) scale(1.12);
+  }
+  @supports (animation-timeline: view()) {
+    .portfolio
+      .wrap
+      > section
+      :is(h2, .collection > h3, .prints, .delivery, #contact .panel) {
+      animation: enter-copy linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+  }
+}
+@keyframes enter-copy {
+  from {
+    opacity: 0.35;
+    translate: 0 22px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes drift {
+  from {
+    transform: translateY(22px) rotate(-6deg);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateY(-28px) rotate(6deg);
+    opacity: 1;
+  }
+}
+@keyframes tech-scroll {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tech-strip button,
+  .tech-track + .tech-track {
+    display: none;
+  }
+  .tech-window {
+    overflow: auto;
+    mask: none;
+    padding-inline: 1rem;
+  }
+}
+@media (max-width: 1050px) {
+  .portfolio .skills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .portfolio .links {
+    gap: 1rem;
+  }
+}
+@media (max-width: 850px) {
+  .portfolio .bar {
+    padding: 1.1rem 0;
+  }
+  .portfolio .slide-title {
+    display: none;
+  }
+  .portfolio .hero-copy small {
+    font-size: 0.68rem;
+  }
+  .portfolio .actions {
+    font-size: 0.9rem;
+  }
+  .portfolio .hero-copy .cta {
+    padding: 0.85rem 1rem;
+  }
+  .tech-track div {
+    font-size: 1rem;
+  }
+  .tech-strip {
+    padding: 1rem 0;
+  }
+  .glyphs {
+    mask-image: linear-gradient(90deg, transparent 62%, black);
+  }
+}
+@media (max-width: 600px) {
+  .portfolio .skills li {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 1rem;
+    font-size: 0.96rem;
+    overflow-wrap: anywhere;
+  }
+  .portfolio .skills p {
+    font-size: 0.8rem;
+  }
+  .portfolio h2 {
+    font-size: clamp(1.85rem, 9vw, 3rem);
+  }
+  .portfolio .index {
+    margin-right: 0.45em;
+  }
+  .portfolio footer {
+    font-size: 0.82rem;
+  }
+}

@@ -1,4 +1,5 @@
 @use "base";
+@use "portfolio";
 :root {
   color-scheme: dark;
   --page: #101619;
@@ -54,7 +55,7 @@ header {
   font-size: clamp(1.15rem, 2.25vw, 1.45rem);
   gap: 0.22em;
   font-weight: 800;
-  letter-spacing: -1px;
+  letter-spacing: -0.4px;
 }
 .links {
   font-size: 15px;
@@ -119,7 +120,7 @@ h2,
 h3 {
   font-weight: 650;
   line-height: 1.09;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
 h1 {
@@ -335,12 +336,18 @@ footer {
 
 .hero-copy {
   h1 {
-    text-wrap: balance;
+    font-size: clamp(4.5rem, 8vw, 7.6rem);
+    letter-spacing: -0.035em;
+    line-height: 0.96;
+    font-weight: 800;
+    span {
+      display: block;
+    }
   }
   position: relative;
-  width: min(1184px, 84%);
+  width: min(1184px, 82%);
   margin: auto;
-  padding: 5rem 0 7rem;
+  padding: 4rem 0 7rem;
   color: white;
   p {
     color: #f2f8fa;
@@ -348,13 +355,6 @@ footer {
   small,
   h1 span {
     color: #ffda9e;
-  }
-  .actions a:last-child {
-    text-decoration: underline;
-    text-underline-offset: 5px;
-  }
-  .actions a:hover {
-    color: white;
   }
 }
 .reel {
@@ -365,7 +365,7 @@ footer {
   .stage {
     position: relative;
     display: grid;
-    min-height: clamp(520px, 70svh, 760px);
+    min-height: clamp(560px, 74svh, 850px);
     overflow: clip;
     touch-action: pan-y pinch-zoom;
     isolation: isolate;
@@ -375,8 +375,8 @@ footer {
       inset: 0;
       z-index: -1;
       background:
-        linear-gradient(90deg, #121212eb, #151311c9 40%, transparent 88%),
-        linear-gradient(transparent 62%, #121212bd);
+        linear-gradient(90deg, #0c1012f5, #101619bc 35%, #10161912 87%),
+        linear-gradient(transparent 45%, #0b1013d9);
     }
   }
   .shot {
@@ -408,8 +408,11 @@ footer {
       object-position: 55% 38%;
     }
   }
-  .lindile img {
-    object-position: 50% 27%;
+
+  @media (min-width: 851px) {
+    .workshop img {
+      object-position: 50% 49%;
+    }
   }
   :is(.guild, .hackathon, .review, .whiteboard) img {
     transform: scale(1.15);
@@ -424,7 +427,6 @@ footer {
       transition: none;
     }
   }
-  .stage button,
   .playback {
     background: #171512ad;
     border: 1px solid #ffffff70;
@@ -433,17 +435,6 @@ footer {
     &:hover {
       background: var(--button);
     }
-  }
-  .stage button {
-    position: absolute;
-    top: 50%;
-    translate: 0 -50%;
-  }
-  .prev {
-    left: 2%;
-  }
-  .next {
-    right: 2%;
   }
   .reel-footer,
   .reel-nav {
@@ -482,19 +473,16 @@ footer {
       width: 23px;
     }
   }
-  .sr-title {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-  }
+
   :focus-visible {
     outline-color: white;
   }
   @media (max-width: base.$tablet) {
     --photo-height: clamp(25rem, 92vw, 34rem);
     .hero-copy {
+      h1 {
+        font-size: clamp(2.85rem, 13vw, 5rem);
+      }
       width: 89%;
       margin: auto auto 0;
       padding: clamp(15rem, 60vw, 20rem) 0 6rem;
@@ -542,9 +530,7 @@ footer {
     .sprint {
       --focus: 34%;
     }
-    .lindile img {
-      object-position: 64% 18%;
-    }
+
     .stage::before {
       background: linear-gradient(
           #12121210,
@@ -553,16 +539,6 @@ footer {
           #121212 100%
         )
         top / 100% var(--photo-height) no-repeat;
-    }
-    .stage button {
-      top: 5rem;
-      padding: 8px;
-    }
-    .prev {
-      left: 5%;
-    }
-    .next {
-      right: 5%;
     }
     .reel-footer {
       bottom: 1rem;

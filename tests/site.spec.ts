@@ -133,8 +133,8 @@ test("hero carousel advances and pauses", async ({ page }) => {
   await reel.getByLabel("Play slideshow").waitFor();
   await page.waitForTimeout(5300);
   await expect(slide).toHaveText("A second opinion");
-  await reel.getByLabel("Previous moment").click();
-  await expect(slide).toHaveText("Guild presentation");
+  await reel.getByLabel("Show Around the table").click();
+  await expect(slide).toHaveText("Around the table");
 });
 for (const width of [375, 1366]) {
   test("inline work photos at " + width, async ({ page }) => {
@@ -157,14 +157,14 @@ for (const width of [375, 1366]) {
 
     const reel = page.locator(".reel");
     const current = reel.locator('[data-offset="0"] figcaption');
-    await expect(current).toHaveText("Guild presentation");
+    await expect(current).toHaveText("Around the table");
     for (const dot of await reel.locator(".reel-nav button").all()) {
       await dot.click();
       await reel
         .locator('[data-offset="0"] img')
         .evaluate((img: HTMLImageElement) => img.decode());
     }
-    await reel.getByLabel("Show Guild presentation").click();
+    await reel.getByLabel("Show Around the table").click();
     const photo = await reel.locator('[data-offset="0"]').boundingBox();
     const cta = await reel.locator(".cta").boundingBox();
     expect(photo?.x).toBe(0);
@@ -174,12 +174,13 @@ for (const width of [375, 1366]) {
     expect(cta!.y + cta!.height).toBeLessThan(hero!.y + hero!.height);
     if (width > 850)
       expect(cta!.y + cta!.height).toBeLessThan(photo!.y + photo!.height);
-    await reel.getByLabel("Next moment").click();
+    await expect(reel.locator(".stage button")).toHaveCount(0);
+    await page.keyboard.press("ArrowRight");
     await expect(current).toHaveText("A second opinion");
     await page.keyboard.press("ArrowLeft");
-    await expect(current).toHaveText("Guild presentation");
+    await expect(current).toHaveText("Around the table");
     await reel.getByLabel("Show EPF hackathon").click();
-    await reel.getByLabel("Previous moment").click();
+    await page.keyboard.press("ArrowLeft");
     await expect(current).toHaveText("In the editor");
     const stage = reel.locator(".hero-copy");
     await stage.dispatchEvent("touchstart", {
@@ -189,6 +190,13 @@ for (const width of [375, 1366]) {
       changedTouches: [{ identifier: 1, clientX: 70, clientY: 100 }],
     });
     await expect(current).toHaveText("EPF hackathon");
+    await stage.dispatchEvent("touchstart", {
+      touches: [{ identifier: 2, clientX: 70, clientY: 100 }],
+    });
+    await stage.dispatchEvent("touchend", {
+      changedTouches: [{ identifier: 2, clientX: 230, clientY: 100 }],
+    });
+    await expect(current).toHaveText("In the editor");
     await page.locator(".hero .cta").click();
     await expect(page).toHaveURL(/#projects$/);
     expect(
@@ -250,4 +258,23 @@ test("chat keeps a draft after a 503 and retries without navigating", async ({
   );
   await expect(draft).toHaveValue("");
   await expect(page).toHaveURL(/#contact/);
+});
+
+test("numbered sections and pausable tech strip", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator(".portfolio h2 .index")).toHaveCount(6);
+  const strip = page.locator(".tech-track").first();
+  await page.getByLabel("Pause technology strip").click();
+  await page.mouse.move(0, 0);
+  await expect(strip).toHaveCSS("animation-play-state", "paused");
+  await page.getByLabel("Play technology strip").click();
+  await page.mouse.move(0, 0);
+  await expect(strip).toHaveCSS("animation-play-state", "running");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(strip).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".glyphs i").first()).toHaveCSS(
+    "animation-name",
+    "none",
+  );
 });

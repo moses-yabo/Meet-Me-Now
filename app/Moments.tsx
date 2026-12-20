@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Pause, Play, ChevronLeft, ChevronRight } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 
 const files = import.meta.glob<string>(
   ["./portraits/*.{jpeg,png}", "!./portraits/summit.jpeg"],
@@ -85,9 +85,9 @@ export function Shot({ i, styleName = "" }: { i: number; styleName?: string }) {
     </figure>
   );
 }
-const slides = [3, 5, 7, 4, 10, 6].map((i) => album[i]);
+const slides = [5, 4, 10, 6, 3, 7].map((i) => album[i]);
 export function BehindCode({ children }: { children: React.ReactNode }) {
-  const [active, setActive] = useState(2);
+  const [active, setActive] = useState(0);
 
   const [paused, setPaused] = useState(false);
   const [touching, setTouching] = useState(false);
@@ -114,7 +114,7 @@ export function BehindCode({ children }: { children: React.ReactNode }) {
   }
   return (
     <div
-      id="moments"
+      data-playing={playing}
       className="reel"
       onFocus={(e) => {
         if (e.target.matches(":focus-visible")) setPaused(true);
@@ -176,27 +176,44 @@ export function BehindCode({ children }: { children: React.ReactNode }) {
             </figure>
           );
         })}
+        <div aria-hidden="true" className="glyphs">
+          {[
+            "</>",
+            "=>",
+            "{ }",
+            "&&",
+            "git",
+            "[ ]",
+            "0x",
+            "( )",
+            "++",
+            "~/",
+            "npm",
+            "::",
+            "//",
+            "fn",
+            "$",
+            "< >",
+          ].map((value, i) => (
+            <i
+              key={value}
+              style={{
+                left: ((i * 37 + 3) % 96) + "%",
+                top: ((i * 19 + 5) % 90) + "%",
+                animationDelay: -i * 1.3 + "s",
+              }}
+            >
+              {value}
+            </i>
+          ))}
+        </div>
         {children}
-        <button
-          className="prev"
-          aria-label="Previous moment"
-          onClick={() => move(-1)}
-        >
-          <ChevronLeft />
-        </button>
-        <button
-          className="next"
-          aria-label="Next moment"
-          onClick={() => move(1)}
-        >
-          <ChevronRight />
-        </button>
       </div>
       <div className="reel-footer">
         <div className="reel-nav">
           <small aria-live={playing ? "off" : "polite"} aria-atomic="true">
             0{active + 1} / 0{slides.length}
-            <span className="sr-title"> {slides[active].title}</span>
+            <span className="slide-title"> {slides[active].title}</span>
           </small>
           {slides.map(({ name, title }, i) => (
             <button

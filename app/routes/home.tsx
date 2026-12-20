@@ -3,6 +3,11 @@ import { useState } from "react";
 import { catalog } from "../projects.server";
 import { ProjectGrid } from "../ProjectGrid";
 import {
+  ArrowUpRight,
+  CodeXml,
+  MessagesSquare,
+  Pause,
+  Play,
   ArrowDownToLine,
   Braces,
   Blocks,
@@ -69,11 +74,11 @@ export function action({ request }: Route.ActionArgs) {
 import { depth } from "../depth";
 import { BehindCode, Shot } from "../Moments";
 const links = [
-  "Moments",
   "About",
   "Skills",
   "Projects",
   "Achievements",
+  "Moments",
   "Contact",
 ];
 const skills = [
@@ -112,6 +117,46 @@ const skills = [
   ],
   [{ ...siExpress, hex: "eef5f6" }, "Node.js routing and middleware"],
 ] as const;
+
+const technologies = [
+  siReact,
+  siTypescript,
+  siShopify,
+  siNodedotjs,
+  siGraphql,
+  siMongodb,
+  siSocketdotio,
+  siSass,
+  siVitest,
+  siExpress,
+];
+function TechStrip() {
+  const [paused, pause] = useState(false);
+  return (
+    <div className="tech-strip" data-paused={paused}>
+      <div className="tech-window" aria-hidden="true">
+        {[0, 1].map((copy) => (
+          <div className="tech-track" key={copy}>
+            {technologies.map((icon) => (
+              <div key={icon.title}>
+                <svg width="25" viewBox="0 0 24 24" fill="currentColor">
+                  <path d={icon.path} />
+                </svg>
+                {icon.title}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <button
+        aria-label={paused ? "Play technology strip" : "Pause technology strip"}
+        onClick={() => pause(!paused)}
+      >
+        {paused ? <Play size={15} /> : <Pause size={15} />}
+      </button>
+    </div>
+  );
+}
 export default function Home({ loaderData }: Route.ComponentProps) {
   const [menu, setMenu] = useState(false);
   return (
@@ -119,6 +164,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <nav>
         <div className="wrap bar">
           <a href="#top" className="brand">
+            <CodeXml aria-hidden="true" size={27} />
             Lindile Moses <span>Yabo</span>
           </a>
           <div className={"links " + (menu ? "show" : "")}>
@@ -129,6 +175,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 href={"#" + label.toLowerCase()}
               >
                 {label}
+                {label === "Contact" && <ArrowUpRight size={17} />}
               </a>
             ))}
           </div>
@@ -145,23 +192,26 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <div className="hero">
         <BehindCode>
           <div className="hero-copy">
-            <small>Full-stack developer</small>
+            <small>Full-stack web developer</small>
             <h1>
-              Hi, I’m <span>Lindile Moses Yabo.</span>
+              Lindile <span>Moses Yabo.</span>
             </h1>
             <p>
-              I build web apps with React, TypeScript and Node.js, from Shopify
-              storefronts to real-time chat.
+              I build Shopify storefronts, custom apps and real-time web
+              experiences with React, TypeScript and Node.js.
             </p>
             <div className="actions">
               <a className="cta" href="#projects">
                 View projects <ArrowDown size={17} />
               </a>
-              <a href="#contact">Get in touch</a>
+              <a href="#contact">
+                Get in touch <ArrowUpRight size={17} />
+              </a>
             </div>
           </div>
         </BehindCode>
       </div>
+      <TechStrip />
       <div className="wrap">
         <section id="about" className="split">
           <div className="prints">
@@ -169,7 +219,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <Shot i={2} />
           </div>
           <div>
-            <h2>About me</h2>
+            <h2>
+              <span className="index">01 / </span>About me
+            </h2>
             <p>
               I’m Lindile Moses Yabo, a full-stack developer who likes working
               on both sides of the screen. I enjoy figuring out how a message
@@ -184,8 +236,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </div>
         </section>
         <section id="skills">
-          <h2>Skills</h2>
-          <div className="skills">
+          <h2>
+            <span className="index">02 / </span>Skills
+          </h2>
+          <ul className="skills">
             {skills.map(([icon, hint]) => (
               <li key={icon.title}>
                 {" "}
@@ -202,11 +256,13 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 </div>
               </li>
             ))}
-          </div>
+          </ul>
         </section>
         <ProjectGrid projects={loaderData.projects} />
         <section id="achievements">
-          <h2>Achievements</h2>
+          <h2>
+            <span className="index">04 / </span>Achievements
+          </h2>
           <div className="split">
             <div className="milestones">
               <div className="delivery">
@@ -228,9 +284,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </div>
           </div>{" "}
         </section>
-        <section aria-labelledby="offscreen-title">
-          <small>Beyond the screen</small>
-          <h2 id="offscreen-title">Out of office</h2>
+        <section id="moments" aria-labelledby="offscreen-title">
+          <h2 id="offscreen-title">
+            <span className="index">05 / </span>Out of office
+          </h2>
           <div className="postcards">
             {[11, 13, 12].map((i) => (
               <div key={i} {...depth}>
@@ -241,14 +298,19 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </section>
         <section id="contact" className="split">
           <div>
-            <h2>Let’s talk.</h2>
+            <h2>
+              <span className="index">06 / </span>Let’s talk.
+            </h2>
             <p>
-              Have a project in mind or a question about how I built this site?
-              Leave me a message.
+              Tell me about your project or ask how I built something here. Add
+              your email if you'd like a reply in your inbox.
             </p>
           </div>
           <div className="panel pad">
-            <h3>Live chat</h3>
+            <h3>
+              <MessagesSquare size={23} />
+              Live chat
+            </h3>
             <Chat messages={loaderData.messages} />
           </div>
         </section>
